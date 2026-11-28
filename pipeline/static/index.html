@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>License Plate Identifier</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #334155;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #ef4444;
+      --success: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* Drag & Drop Zone */
+    .drop-zone {
+      background-color: var(--surface);
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background-color 0.2s;
+      margin-bottom: 1.5rem;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.drag-over {
+      border-color: var(--accent);
+      background-color: rgba(59, 130, 246, 0.08);
+    }
+
+    .drop-zone p {
+      font-size: 1rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .drop-zone span {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    #file-input {
+      display: none;
+    }
+
+    /* Loading & Error States */
+    .status {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      padding: 1rem;
+      border-radius: 8px;
+      margin-bottom: 1.5rem;
+      font-size: 0.95rem;
+    }
+
+    .status.loading {
+      display: flex;
+      background-color: var(--surface);
+      color: var(--text);
+    }
+
+    .status.error {
+      display: flex;
+      background-color: rgba(239, 68, 68, 0.15);
+      border: 1px solid var(--danger);
+      color: #fca5a5;
+    }
+
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Results */
+    .results {
+      display: none;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .results.visible {
+      display: flex;
+    }
+
+    .meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      background-color: var(--surface);
+      padding: 0.85rem 1.25rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+
+    .badge {
+      background-color: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    .image-wrapper {
+      background-color: var(--surface);
+      border-radius: 12px;
+      padding: 1rem;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .image-wrapper img {
+      max-width: 100%;
+      max-height: 600px;
+      border-radius: 8px;
+      display: inline-block;
+    }
+
+    /* Plates Table */
+    .table-wrapper {
+      background-color: var(--surface);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .plate-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .empty-state {
+      padding: 1.5rem;
+      text-align: center;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>License Plate Identifier</h1>
+      <p>Drag and drop an image or click below to detect and read license plates.</p>
+    </header>
+
+    <div id="drop-zone" class="drop-zone">
+      <p><strong>Drag an image here</strong> or click to browse</p>
+      <span>Accepted formats: JPEG, PNG, WebP (max. 10 MB)</span>
+      <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" />
+    </div>
+
+    <div id="status" class="status"></div>
+
+    <section id="results" class="results">
+      <div class="meta-bar">
+        <div>Detected plates: <strong id="plates-count">0</strong></div>
+        <div>Inference time: <span id="inference-time" class="badge">0 ms</span></div>
+      </div>
+
+      <div class="image-wrapper">
+        <img id="result-image" alt="Annotated image with detected license plates" />
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>License Plate</th>
+              <th>Min. Confidence</th>
+              <th>Box [x1, y1, x2, y2]</th>
+              <th>Character Probabilities</th>
+            </tr>
+          </thead>
+          <tbody id="plates-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const API_URL = "/predict";
+
+    const dropZone = document.getElementById("drop-zone");
+    const fileInput = document.getElementById("file-input");
+    const statusEl = document.getElementById("status");
+    const resultsEl = document.getElementById("results");
+    const resultImage = document.getElementById("result-image");
+    const platesCountEl = document.getElementById("plates-count");
+    const inferenceTimeEl = document.getElementById("inference-time");
+    const platesTbody = document.getElementById("plates-tbody");
+
+    // Open file picker on click
+    dropZone.addEventListener("click", () => fileInput.click());
+
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files.length > 0) {
+        handleFile(e.target.files[0]);
+      }
+    });
+
+    // Drag & Drop events
+    ["dragenter", "dragover"].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.add("drag-over");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.remove("drag-over");
+      });
+    });
+
+    dropZone.addEventListener("drop", (e) => {
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        handleFile(files[0]);
+      }
+    });
+
+    function showLoading(message) {
+      statusEl.className = "status loading";
+      statusEl.innerHTML = `<div class="spinner"></div><span>${message}</span>`;
+      resultsEl.classList.remove("visible");
+    }
+
+    function showError(message) {
+      statusEl.className = "status error";
+      statusEl.textContent = message;
+      resultsEl.classList.remove("visible");
+    }
+
+    function clearStatus() {
+      statusEl.className = "status";
+      statusEl.innerHTML = "";
+    }
+
+    async function handleFile(file) {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      showLoading("Processing image...");
+
+      try {
+        const response = await fetch(API_URL, {
+          method: "POST",
+          body: formData,
+        });
+
+        const data = await response.json().catch(() => null);
+
+        if (!response.ok) {
+          const errorMsg = data?.detail || `HTTP Error ${response.status}`;
+          showError(errorMsg);
+          return;
+        }
+
+        clearStatus();
+        renderResults(data);
+      } catch (err) {
+        showError("Could not connect to the API. Make sure the FastAPI server is running.");
+      } finally {
+        fileInput.value = "";
+      }
+    }
+
+    function renderResults(data) {
+      resultImage.src = `data:image/jpeg;base64,${data.image_base64}`;
+      inferenceTimeEl.textContent = `${data.inference_time_ms} ms`;
+      platesCountEl.textContent = data.plates.length;
+
+      platesTbody.innerHTML = "";
+
+      if (data.plates.length === 0) {
+        const row = document.createElement("tr");
+        row.innerHTML = `<td colspan="5" class="empty-state">No license plates detected in this image.</td>`;
+        platesTbody.appendChild(row);
+      } else {
+        data.plates.forEach((plate, index) => {
+          const row = document.createElement("tr");
+          const minConfPercent = (plate.min_confidence * 100).toFixed(1) + "%";
+          const charProbsFormatted = plate.char_probs
+            .map((p) => (p * 100).toFixed(1) + "%")
+            .join(", ");
+
+          row.innerHTML = `
+            <td>${index + 1}</td>
+            <td class="plate-text">${plate.text || "—"}</td>
+            <td>${minConfPercent}</td>
+            <td>[${plate.box.join(", ")}]</td>
+            <td>${charProbsFormatted || "—"}</td>
+          `;
+          platesTbody.appendChild(row);
+        });
+      }
+
+      resultsEl.classList.add("visible");
+    }
+  </script>
+</body>
+</html>
