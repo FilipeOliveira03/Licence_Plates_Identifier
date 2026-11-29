@@ -15,17 +15,14 @@ from huggingface_hub import hf_hub_download
 from pydantic import BaseModel
 from ultralytics import YOLO
 
-# --- Configurações e limites ---
 BASE_DIR = Path(__file__).resolve().parent
-MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
-MAX_IMAGE_DIMENSION = 1920              # Redimensiona se largura ou altura > 1920px
+MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024
+MAX_IMAGE_DIMENSION = 1920            
 ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
-# Estado global para os modelos (carregados uma única vez no arranque)
 models = {}
 
 
-# --- Modelos Pydantic (Contrato da API) ---
 class PlateDetection(BaseModel):
     box: List[int]
     text: str
@@ -43,7 +40,6 @@ class HealthResponse(BaseModel):
     status: str
 
 
-# --- Ciclo de vida da aplicação (carregamento único) ---
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -64,7 +60,6 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="License Plate Identifier API", lifespan=lifespan)
 
-# Permite chamadas do frontend local ou em outro domínio
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -74,7 +69,6 @@ app.add_middleware(
 )
 
 
-# --- Funções auxiliares de imagem ---
 def resize_if_needed(image: np.ndarray, max_dim: int = MAX_IMAGE_DIMENSION) -> np.ndarray:
     """Redimensiona mantendo o rácio se a imagem exceder max_dim."""
     h, w = image.shape[:2]
@@ -91,7 +85,7 @@ def resize_if_needed(image: np.ndarray, max_dim: int = MAX_IMAGE_DIMENSION) -> n
 def draw_box(image: np.ndarray, x1: int, y1: int, x2: int, y2: int, thickness: int) -> None:
     """Caixa vermelha com contorno branco por baixo (visível mesmo em carros vermelhos)."""
     cv2.rectangle(image, (x1, y1), (x2, y2), (255, 255, 255), thickness + 2)
-    cv2.rectangle(image, (x1, y1), (x2, y2), (0, 0, 255), thickness)  # BGR: vermelho
+    cv2.rectangle(image, (x1, y1), (x2, y2), (0, 0, 255), thickness)
 
 
 def draw_label(
@@ -201,7 +195,6 @@ def detect_and_read_plates(img: np.ndarray):
     return output, plates_recognized
 
 
-# --- Endpoints ---
 @app.get("/", include_in_schema=False)
 def serve_frontend():
     return FileResponse(BASE_DIR / "static" / "index.html")
@@ -214,14 +207,12 @@ def health_check():
 
 @app.post("/predict", response_model=PredictResponse)
 async def predict(file: UploadFile = File(...)):
-    # 1. Validação do tipo de ficheiro
     if file.content_type not in ALLOWED_CONTENT_TYPES:
         raise HTTPException(
             status_code=415,
             detail=f"Tipo de ficheiro não suportado: '{file.content_type}'. Use JPEG, PNG ou WebP.",
         )
 
-    # 2. Leitura e validação de tamanho
     contents = await file.read()
     if len(contents) == 0:
         raise HTTPException(status_code=400, detail="O ficheiro enviado está vazio.")
@@ -232,7 +223,6 @@ async def predict(file: UploadFile = File(...)):
             detail=f"Ficheiro demasiado grande. O limite máximo é {MAX_FILE_SIZE_BYTES // (1024 * 1024)} MB.",
         )
 
-    # 3. Descodificação com OpenCV
     np_arr = np.frombuffer(contents, np.uint8)
     img = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
     if img is None:
@@ -241,15 +231,12 @@ async def predict(file: UploadFile = File(...)):
             detail="Não foi possível descodificar a imagem. Confirme que o ficheiro é uma imagem válida.",
         )
 
-    # 4. Redimensionamento se for enorme
     img = resize_if_needed(img, MAX_IMAGE_DIMENSION)
 
-    # 5. Inferência e medição do tempo
     start_time = time.perf_counter()
     output_img, plates = detect_and_read_plates(img)
     inference_time_ms = round((time.perf_counter() - start_time) * 1000, 2)
 
-    # 6. Codificação da imagem anotada para base64
     success, encoded_img = cv2.imencode(".jpg", output_img)
     if not success:
         raise HTTPException(

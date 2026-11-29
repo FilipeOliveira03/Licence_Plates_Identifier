@@ -1,0 +1,9 @@
+.conda/
+.vscode/
+.git/
+.gitignore
+dataset/
+model/
+**/__pycache__/
+*.pyc
+*.pyo

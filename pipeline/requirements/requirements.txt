@@ -1,0 +1,11 @@
+fast_plate_ocr==1.1.0
+fastapi==0.165.0
+huggingface_hub==2.3.0
+numpy==2.5.5
+opencv_python_headless==5.1.0.95
+pydantic==2.14.4
+torch==2.11.0
+ultralytics==8.4.191
+uvicorn
+python-multipart
+fast-plate-ocr[onnx]==1.1.0
