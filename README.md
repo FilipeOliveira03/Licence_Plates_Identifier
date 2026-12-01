@@ -2,6 +2,8 @@
 
 A small web app and API that detects license plates in images and reads the text on them. You drop an image into the page (or send it to the API), and it returns the annotated image along with the plate numbers and confidence scores.
 
+https://github.com/user-attachments/assets/28106e09-98e8-414e-b4c6-85e3822b2392
+
 ## What was built
 
 The project started with a few local scripts to download a dataset and test different OCR approaches, and was then wrapped into a FastAPI service with a simple frontend and a Docker setup:
